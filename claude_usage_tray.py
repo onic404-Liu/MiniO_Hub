@@ -114,7 +114,14 @@ class TrayApp:
             self.icon.icon = make_icon(five[0] if five else None)
             # Windows 提示文字上限約 127 字元
             self.icon.title = "\n".join(lines)[:127] or "Claude 用量：無資料"
-        except Exception as exc:  # 網路或 token 問題都只顯示在提示文字
+        except requests.HTTPError as exc:
+            self.icon.icon = make_icon(None)
+            if exc.response is not None and exc.response.status_code == 401:
+                msg = "登入已過期：請開啟 claude 輸入 /usage 後再按立即更新"
+            else:
+                msg = f"讀取失敗：{exc}"
+            self.icon.title = msg[:127]
+        except Exception as exc:  # 找不到憑證檔、網路問題等
             self.icon.icon = make_icon(None)
             self.icon.title = f"Claude 用量讀取失敗：{exc}"[:127]
 
