@@ -63,14 +63,25 @@ def color_for(used: float) -> tuple[int, int, int]:
 
 
 def make_icon(used: float | None) -> Image.Image:
+    """環形進度圖示：外圈弧線代表「剩餘」額度，圈內顯示剩餘百分比。"""
     size = 64
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    fill = (110, 110, 110) if used is None else color_for(used)
-    d.rounded_rectangle((0, 0, size - 1, size - 1), radius=12, fill=fill)
-    text = "?" if used is None else f"{round(used)}"
+    width = 9
+    box = (width // 2, width // 2, size - 1 - width // 2, size - 1 - width // 2)
+    d.ellipse((0, 0, size - 1, size - 1), fill=(30, 30, 30, 255))
+    d.arc(box, 0, 360, fill=(90, 90, 90), width=width)  # 底圈
+    if used is None:
+        text = "?"
+    else:
+        remaining = max(0.0, min(100.0, 100 - used))
+        text = f"{round(remaining)}"
+        if remaining > 0:
+            # 從正上方（-90 度）順時針畫出剩餘比例
+            d.arc(box, -90, -90 + 360 * remaining / 100,
+                  fill=color_for(used), width=width)
     try:
-        font = ImageFont.truetype("arialbd.ttf", 40 if len(text) < 3 else 30)
+        font = ImageFont.truetype("arialbd.ttf", 28 if len(text) < 3 else 22)
     except OSError:
         font = ImageFont.load_default()
     d.text((size / 2, size / 2), text, fill="white", font=font, anchor="mm")
