@@ -219,7 +219,7 @@ export default function Scene3D(props: Props) {
   if (props.snapshots[0].seats.length > MAX_SEATS) throw new Error(`Scene3D supports up to ${MAX_SEATS} seats`);
   return (
     <div className="relative h-full w-full overflow-hidden">
-      <Canvas shadows camera={{ position: [-2.5, 20, 20], fov: 45 }} dpr={[1, 2]}>
+      <Canvas shadows="percentage" camera={{ position: [-2.5, 20, 20], fov: 45 }} dpr={[1, 2]}>
         <color attach="background" args={['#12151c']} />
         <hemisphereLight args={['#dbe7ff', '#1a1d26', 0.9]} />
         <directionalLight position={[8, 18, 10]} intensity={1.6} castShadow shadow-mapSize={[1024, 1024]}>

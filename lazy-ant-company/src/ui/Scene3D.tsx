@@ -242,7 +242,7 @@ function CameraFit() {
 export default function Scene3D(props: Props) {
   return (
     <div className="relative h-full w-full overflow-hidden">
-      <Canvas shadows camera={{ position: [-1, 21, 21], fov: 45 }} dpr={[1, 2]}>
+      <Canvas shadows="percentage" camera={{ position: [-1, 21, 21], fov: 45 }} dpr={[1, 2]}>
         <color attach="background" args={['#12151c']} />
         <hemisphereLight args={['#dbe7ff', '#1a1d26', 0.9]} />
         <directionalLight position={[8, 18, 10]} intensity={1.6} castShadow shadow-mapSize={[1024, 1024]}>

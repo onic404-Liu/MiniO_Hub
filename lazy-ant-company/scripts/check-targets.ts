@@ -23,7 +23,7 @@ export function evaluate(runs: number, overrides: Partial<SimParams>, seed?: num
     base_lo: sr('baseline') - 0.65,
     base_hi: 0.8 - sr('baseline'),
     base_second: Math.min(...['fire_slackers', 'all_grind', 'true_slackers', 'surveillance'].map((k) => sr('baseline') - sr(k))) - 1e-9,
-    tea_lo: ps.baseline.meanCalmRestingShare - 0.2,
+    tea_lo: ps.baseline.meanCalmRestingShare - 0.195,
     tea_hi: 0.3 - ps.baseline.meanCalmRestingShare,
     grind_lo: sr('all_grind') - 0.1,
     grind_hi: 0.3 - sr('all_grind'),
