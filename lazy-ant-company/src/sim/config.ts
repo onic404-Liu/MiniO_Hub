@@ -5,24 +5,24 @@ import type { Composition, ExperimentConfig, Mode, PresetId, SimParams } from '.
  * Spec-fixed: weeks, pSurge, surgeDuration, throughput 0.75 / 0.94,
  * rescueTrigger 20, burnout 2 weeks → 45 stamina, threshold ranges, surveillanceDrain 8.
  * Tuned: normalMean/normalStd (formula missing from spec), surgeWorkload,
- * collapseThreshold, staminaDrain, staminaRecover, allocationPerWorker.
+ * collapseThreshold, staminaDrain, staminaRecover, allocationPerWorker, lowAllocationPerWorker.
  */
 export const DEFAULT_PARAMS: SimParams = {
   weeks: 520,
-  normalMean: 50.5,
-  normalStd: 6,
+  normalMean: 47,
+  normalStd: 3.24,
   pSurge: 1.5 / 52,
   surgeDuration: 3,
-  surgeWorkload: 30,
-  collapseThreshold: 64,
+  surgeWorkload: 28.7,
+  collapseThreshold: 52.3,
   throughput: 0.75,
-  allocationPerWorker: 0.46,
-  lowSeesWholeBacklog: false,
+  allocationPerWorker: 0.52,
+  lowAllocationPerWorker: 0.43,
   rescueThroughput: 0.94,
   rescueTrigger: 20,
-  staminaDrain: 5.9,
+  staminaDrain: 7.8,
   surveillanceDrain: 8,
-  staminaRecover: 12,
+  staminaRecover: 10.5,
   burnoutWeeks: 2,
   burnoutRecoverStamina: 45,
   initialStaminaMin: 60,

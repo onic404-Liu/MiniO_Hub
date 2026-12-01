@@ -113,6 +113,7 @@ export class Simulation {
     const rescueActive = mode === 'rescue_bonus' && this.backlog >= p.rescueTrigger;
     this.order.sort(byDispatchOrder);
     let remaining = this.backlog;
+    let remainingForLow = this.backlog;
     let capacity = 0;
     const idleState: AgentState = mode === 'surveillance' ? 'FAKE_BUSY' : 'RESTING';
     for (const a of this.order) {
@@ -122,13 +123,14 @@ export class Simulation {
       let works: boolean;
       if (mode === 'all_grind' || rescuer) works = true;
       else {
-        const seen = p.lowSeesWholeBacklog && a.role === 'LOW_THRESHOLD' ? this.backlog : remaining;
+        const seen = a.role === 'LOW_THRESHOLD' ? remainingForLow : remaining;
         works = seen > 0 && seen >= a.threshold;
       }
       if (works) {
         a.state = 'WORKING';
         capacity += tp;
         remaining -= p.allocationPerWorker ?? tp;
+        remainingForLow -= p.lowAllocationPerWorker ?? p.allocationPerWorker ?? tp;
       } else {
         a.state = idleState;
       }

@@ -42,10 +42,11 @@ export interface SimParams {
    */
   allocationPerWorker: number | null;
   /**
-   * Diligent (LOW_THRESHOLD) agents compare their threshold with the whole backlog,
-   * ignoring who else already took work; others see the remaining unallocated backlog.
+   * How much one assigned worker reduces the backlog that diligent (LOW_THRESHOLD)
+   * agents later in the queue still see. 0 = they react to the whole pile regardless
+   * of who already took work; null = same as allocationPerWorker.
    */
-  lowSeesWholeBacklog: boolean;
+  lowAllocationPerWorker: number | null;
   rescueThroughput: number;
   rescueTrigger: number;
   staminaDrain: number;
