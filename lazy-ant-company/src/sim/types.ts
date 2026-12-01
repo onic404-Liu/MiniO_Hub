@@ -105,6 +105,9 @@ export interface RunResult {
   weeksRun: number;
   totalOutput: number;
   surges: number;
-  /** Mean share of agents RESTING in non-surge weeks. */
+  /**
+   * Mean share of agents RESTING in calm weeks: no surge, and the backlog carried
+   * in from last week was below the red-alert line (rescueTrigger).
+   */
   calmRestingShare: number;
 }

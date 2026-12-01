@@ -1,7 +1,7 @@
 /**
  * SPEC §5 numeric target bands, verbatim. Run with: npm run test:targets
- * Target 2's tea-room floor (≥20%) conflicts with target 5 in this model and misses by
- * about 0.6 pt — see README「校準結果」.
+ * Target 2's tea-room floor (≥20%) is capped near 20% in this model (only the 20
+ * high-threshold agents rest on calm weeks) and misses by 0.1 pt — see README「校準結果」.
  */
 import { describe, expect, it } from 'vitest';
 import { runAllPresets, runSweep, type McSummary } from '../../src/sim/index';

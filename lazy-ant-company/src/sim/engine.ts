@@ -82,6 +82,9 @@ export class Simulation {
     const mode = this.config.mode;
     this.week += 1;
 
+    // "Calm" week: no surge and last week closed below the red-alert line.
+    const carriedBacklog = this.backlog;
+
     // 1. Arrivals — always consume the same number of env draws per week.
     const surgeRoll = this.envRng();
     const g = gaussian(this.envRng);
@@ -156,7 +159,7 @@ export class Simulation {
         a.burnoutWeeksLeft = p.burnoutWeeks;
       }
     }
-    if (!inSurge && this.agents.length > 0) {
+    if (!inSurge && carriedBacklog < p.rescueTrigger && this.agents.length > 0) {
       this.calmRestingSum += resting / this.agents.length;
       this.calmWeeks += 1;
     }
