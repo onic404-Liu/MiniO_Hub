@@ -121,7 +121,10 @@ export class Simulation {
       const tp = rescuer ? p.rescueThroughput : p.throughput;
       let works: boolean;
       if (mode === 'all_grind' || rescuer) works = true;
-      else works = remaining > 0 && remaining >= a.threshold;
+      else {
+        const seen = p.lowSeesWholeBacklog && a.role === 'LOW_THRESHOLD' ? this.backlog : remaining;
+        works = seen > 0 && seen >= a.threshold;
+      }
       if (works) {
         a.state = 'WORKING';
         capacity += tp;

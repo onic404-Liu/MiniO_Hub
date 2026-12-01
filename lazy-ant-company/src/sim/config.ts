@@ -17,6 +17,7 @@ export const DEFAULT_PARAMS: SimParams = {
   collapseThreshold: 64,
   throughput: 0.75,
   allocationPerWorker: 0.46,
+  lowSeesWholeBacklog: false,
   rescueThroughput: 0.94,
   rescueTrigger: 20,
   staminaDrain: 5.9,

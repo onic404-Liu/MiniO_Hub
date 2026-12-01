@@ -41,6 +41,11 @@ export interface SimParams {
    * seen by agents later in the dispatch queue. null = equal to throughput.
    */
   allocationPerWorker: number | null;
+  /**
+   * Diligent (LOW_THRESHOLD) agents compare their threshold with the whole backlog,
+   * ignoring who else already took work; others see the remaining unallocated backlog.
+   */
+  lowSeesWholeBacklog: boolean;
   rescueThroughput: number;
   rescueTrigger: number;
   staminaDrain: number;
