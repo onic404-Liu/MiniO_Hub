@@ -1,0 +1,69 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>潛行光點</title>
+<meta name="claude:search" content="回合制潛行解謎：點地圖任一格，光點會自動走過去，每走一步守衛也走一步，避開守衛視線抵達出口，可躲進壁龕或原地等待時機。">
+<link rel="stylesheet" href="common.css"></head><body>
+<canvas id="c"></canvas>
+<div class="bar"><div><div class="ttl" id="t"></div><div class="sub" id="s"></div></div><div class="btns"><button class="ib" id="wt">⏸ 等一步</button><button class="ib" id="rs">⟲ 重來</button></div></div>
+<div class="hint">點任何一格移動。你走一步，守衛也走一步。紅色是視線。</div>
+<script src="common.js"></script>
+<script>
+const cv=$('#c'),ctx=cv.getContext('2d');let W,H;const LV=[
+ {n:'走廊',map:['###########','#@.......E#','###.#.#.#.#','###########'],g:[[[2,1],[3,1],[4,1],[5,1],[6,1],[7,1],[8,1]]]},
+ {n:'交叉巡邏',map:['#########','#@......#','#.##.##.#','#.......#','#.##.##.#','#......E#','#########'],g:[[[1,3],[2,3],[3,3],[4,3]],[[3,5],[4,5],[5,5],[6,5],[7,5]]]},
+ {n:'三人組',map:['#########','#@......#','#.##.##.#','#.......#','#.##.##.#','#......E#','#########'],g:[[[1,3],[1,4],[1,5]],[[4,1],[4,2],[4,3],[4,4]],[[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[7,5]]]}
+];
+const D4=[[1,0],[-1,0],[0,1],[0,-1]];
+let li=load('g8lv',0),M,rows,cols,start,exit,G,px,py,t,queue,busy,cell,ox,oy,anim,dead;
+const wall=(x,y)=>x<0||y<0||x>=cols||y>=rows||M[y][x]==='#';
+function gState(g,tt){const p=g,m=p.length;if(m===1)return{x:p[0][0],y:p[0][1],d:[1,0]};const c=2*(m-1),i=tt%c,idx=i<m?i:c-i,nx=i<m-1?idx+1:idx-1;return{x:p[idx][0],y:p[idx][1],d:[p[nx][0]-p[idx][0],p[nx][1]-p[idx][1]]}}
+function vis(tt){const out=[];G.forEach(g=>{const s=gState(g,tt);out.push([s.x,s.y,true]);let x=s.x+s.d[0],y=s.y+s.d[1];for(let k=0;k<3&&!wall(x,y);k++){out.push([x,y,false]);x+=s.d[0];y+=s.d[1]}});return out}
+const seen=(x,y,tt)=>vis(tt).some(v=>v[0]===x&&v[1]===y);
+const safe=(x,y,tt)=>!seen(x,y,tt)&&!seen(x,y,tt+1);
+function parse(i){const L=LV[i];M=L.map;rows=M.length;cols=M[0].length;G=L.g;for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){if(M[y][x]==='@')start=[x,y];if(M[y][x]==='E')exit=[x,y]}}
+function lay(){if(!rows)return;cell=Math.floor(Math.min((W-20)/cols,(H-190)/rows,70));ox=Math.round((W-cell*cols)/2);oy=Math.round(80+(H-170-cell*rows)/2)}
+function begin(i){parse(i);px=start[0];py=start[1];t=0;queue=[];busy=false;dead=false;anim=null;lay();$('#t').textContent='第 '+(i+1)+' 關・'+LV[i].n;stat()}
+function stat(){$('#s').textContent='步數 '+t}
+function path(tx,ty){if(wall(tx,ty))return null;const q=[[px,py]],pv={};pv[px+','+py]=null;for(let h=0;h<q.length;h++){const [x,y]=q[h];if(x===tx&&y===ty){const o=[];let c=x+','+y;while(pv[c]){o.push(pv[c].d);c=pv[c].f}return o.reverse()}for(const d of D4){const nx=x+d[0],ny=y+d[1],k=nx+','+ny;if(wall(nx,ny)||k in pv)continue;pv[k]={f:x+','+y,d};q.push([nx,ny])}}return null}
+function doStep(dx,dy,force){
+  const nx=px+dx,ny=py+dy;
+  if(!force&&!safe(nx,ny,t)){queue=[];toast('前面很危險，等一下');return false}
+  const caught=seen(nx,ny,t);anim={fx:px,fy:py,t:0,gt:t};px=nx;py=ny;t++;stat();beep(300,.05);
+  if(caught||seen(px,py,t)){die();return false}
+  if(px===exit[0]&&py===exit[1]){busy=true;queue=[];setTimeout(win,350)}return true;
+}
+function die(){dead=true;queue=[];buzz(80);beep(110,.4,'sawtooth');setTimeout(()=>overlay('被發現了','守衛看見你了。想想它們的節奏，躲進壁龕等一等。',[['再試一次',()=>begin(li)]]),400)}
+function win(){li++;save('g8lv',Math.min(li,LV.length-1));beep(880,.25);if(li>=LV.length){li=0;save('g8lv',0);overlay('全部通關！','你成功溜過了所有守衛。',[['從頭再玩',()=>begin(0)]])}else overlay('潛入成功','下一關守衛更多。',[['下一關',()=>begin(li)]])}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(busy||dead)return;const x=Math.floor((e.clientX-ox)/cell),y=Math.floor((e.clientY-oy)/cell);
+  if(x===px&&y===py){doStep(0,0,true);return}const p=path(x,y);if(p&&p.length)queue=p;else beep(130,.1,'square')});
+$('#wt').onclick=()=>{if(!busy&&!dead)doStep(0,0,true)};$('#rs').onclick=()=>begin(li);
+let last=performance.now(),acc=0;
+function frame(now){
+  const dt=Math.min((now-last)/1000,.05);last=now;
+  if(anim){anim.t+=dt/.26;if(anim.t>=1)anim=null}
+  if(!anim&&queue.length&&!busy&&!dead){const d=queue.shift();doStep(d[0],d[1],false)}
+  draw(now/1000);requestAnimationFrame(frame);
+}
+function draw(tm){
+  ctx.fillStyle='#0d1024';ctx.fillRect(0,0,W,H);if(!M)return;
+  const k=anim?Math.min(anim.t,1):1;
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const X=ox+x*cell,Y=oy+y*cell;
+    if(M[y][x]==='#'){ctx.fillStyle='#2a2f6b';ctx.beginPath();ctx.roundRect(X+2,Y+2,cell-4,cell-4,8);ctx.fill()}
+    else{ctx.fillStyle=(x+y)%2?'#1a1e4a':'#1d2253';ctx.beginPath();ctx.roundRect(X+2,Y+2,cell-4,cell-4,6);ctx.fill()}}
+  const ex=ox+exit[0]*cell+cell/2,ey=oy+exit[1]*cell+cell/2;for(let i=0;i<3;i++){ctx.strokeStyle='hsl('+(280+i*30)+',90%,70%)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(ex,ey,cell*(.14+.1*i)+Math.sin(tm*3+i)*2,0,6.283);ctx.stroke()}
+  // 視線（在動畫時顯示新一步的）
+  vis(t).forEach(v=>{if(!v[2]){ctx.fillStyle='rgba(255,70,100,.32)';ctx.fillRect(ox+v[0]*cell+2,oy+v[1]*cell+2,cell-4,cell-4)}});
+  G.forEach(g=>{const a=gState(g,t-1<0?0:t-1),b=gState(g,t),kk=t===0?1:k,x=a.x+(b.x-a.x)*kk,y=a.y+(b.y-a.y)*kk,cx=ox+x*cell+cell/2,cy=oy+y*cell+cell/2;
+    ctx.fillStyle='#ff4d6d';ctx.shadowColor='#ff4d6d';ctx.shadowBlur=14;ctx.beginPath();ctx.arc(cx,cy,cell*.32,0,6.283);ctx.fill();ctx.shadowBlur=0;
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx+b.d[0]*cell*.14,cy+b.d[1]*cell*.14,cell*.1,0,6.283);ctx.fill()});
+  let dx=px,dy=py;if(anim){dx=anim.fx+(px-anim.fx)*k;dy=anim.fy+(py-anim.fy)*k}
+  const cx=ox+dx*cell+cell/2,cy=oy+dy*cell+cell/2,r=cell*.28;const rg=ctx.createRadialGradient(cx-r*.3,cy-r*.3,r*.1,cx,cy,r);rg.addColorStop(0,'#fff');rg.addColorStop(.4,'#5ee1ff');rg.addColorStop(1,'#3b7bff');
+  ctx.shadowColor='#5ee1ff';ctx.shadowBlur=18;ctx.fillStyle=rg;ctx.beginPath();ctx.arc(cx,cy,r,0,6.283);ctx.fill();ctx.shadowBlur=0;
+}
+/* 供測試：檢查每關是否有解 */
+window.__solve=function(i){parse(i);const P=G.reduce((a,g)=>{const c=Math.max(1,2*(g.length-1));const gcd=(a,b)=>b?gcd(b,a%b):a;return a*c/gcd(a,c)},1);
+  const q=[[start[0],start[1],0,0]],seenS=new Set([start[0]+','+start[1]+',0']);
+  for(let h=0;h<q.length;h++){const [x,y,tm,n]=q[h];if(x===exit[0]&&y===exit[1])return n;
+    for(const d of [[0,0],...D4]){const nx=x+d[0],ny=y+d[1];if(wall(nx,ny))continue;if(d[0]||d[1]){if(!safe(nx,ny,tm))continue}else if(seen(nx,ny,tm)||seen(nx,ny,tm+1))continue;
+      const k=nx+','+ny+','+((tm+1)%P);if(seenS.has(k))continue;seenS.add(k);q.push([nx,ny,tm+1,n+1])}}return -1};
+fitCanvas(cv,(w,h)=>{W=w;H=h;lay()});
+begin(Math.min(li,LV.length-1));requestAnimationFrame(frame);
+</script></body></html>

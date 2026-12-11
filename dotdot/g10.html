@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>小房間逃脫</title>
+<meta name="claude:search" content="單一房間的點擊式密室逃脫：點家具搜尋線索，撿起道具放進物品欄，選取道具再點場景使用，解開密碼鎖拿到鑰匙後打開房門逃出去。">
+<link rel="stylesheet" href="common.css">
+<style>
+#stage{position:fixed;left:50%;top:56px;transform:translateX(-50%);background:linear-gradient(#2b2f66,#1a1d45 62%,#3a2a24 62%);border-radius:18px;overflow:hidden}
+.h{position:absolute;transform:translate(-50%,-50%);background:none;border:0;padding:0;line-height:1;cursor:pointer;color:inherit;filter:drop-shadow(0 3px 4px #0008)}
+.h:active{transform:translate(-50%,-50%) scale(.92)}
+.dial{width:40px;height:40px;border-radius:50%;background:#0006;border:2px solid #fff6;font-size:22px}
+#msg{position:fixed;left:14px;right:14px;text-align:center;font-size:16px;background:#000a;border-radius:14px;padding:10px 12px;min-height:44px}
+#inv{position:fixed;left:0;right:0;bottom:14px;display:flex;gap:10px;justify-content:center}
+.slot{width:56px;height:56px;border-radius:14px;background:#ffffff14;display:flex;align-items:center;justify-content:center;font-size:30px;border:2px solid transparent}
+.slot.sel{border-color:#ffd34d;background:#ffd34d22}
+</style></head><body>
+<div class="bar"><div class="ttl">小房間逃脫</div><div class="btns"><button class="ib" id="rs">⟲ 重來</button></div></div>
+<div id="stage"></div><div id="msg"></div><div id="inv"></div>
+<script src="common.js"></script>
+<script>
+let S,sw,sh;
+function init(){S={flash:false,note:false,open:false,key:false,inv:[],sel:null,dial:[0,0,0],won:false};say('你被鎖在一個小房間裡。四處點點看，找出口。');draw()}
+const DIAL=['🟢','🔴','🔵'],ANS=[1,2,0];
+function say(t){$('#msg').textContent=t}
+function add(it){if(!S.inv.includes(it))S.inv.push(it)}
+const ICON={flash:'🔦',note:'📝',key:'🗝️'};
+function draw(){
+  sw=Math.min(innerWidth-20,(innerHeight-250)*.75);sh=sw/.75;const st=$('#stage');st.style.width=sw+'px';st.style.height=sh+'px';st.innerHTML='';
+  $('#msg').style.top=(56+sh+10)+'px';
+  const put=(x,y,txt,sz,fn,cls)=>{const b=document.createElement('button');b.className='h '+(cls||'');b.style.left=x+'%';b.style.top=y+'%';b.style.fontSize=(sz||.16)*sw+'px';b.textContent=txt;b.onpointerdown=e=>{e.preventDefault();fn()};st.appendChild(b)};
+  put(22,18,'🖼️',.2,()=>say('一幅夕陽的畫，畫框後面什麼也沒有。'));
+  put(64,17,'🪟',.2,()=>say('窗外一片漆黑。'));
+  put(86,56,'🚪',.3,()=>{if(S.sel==='key'){S.won=true;beep(880,.3);overlay('逃出來了！','🎉 門打開了，你成功逃出小房間。',[['再玩一次',init]])}else say(S.key?'有鑰匙了，選取🗝️再點門。':'門鎖著。')});
+  put(26,66,'🛏️',.24,()=>{if(S.sel==='flash'){if(!S.note){S.note=true;add('note');say('用手電筒照床底：有張紙條！「紅 → 藍 → 綠」');beep(700,.15)}else say('床底沒有別的了。')}else say(S.note?'床底沒有別的了。':'床底黑漆漆的，看不清楚。')});
+  put(64,76,'🛋️',.22,()=>{if(!S.flash){S.flash=true;add('flash');say('沙發縫裡摸到一支手電筒！');beep(700,.15)}else say('沙發縫裡沒有別的了。')});
+  put(50,47,S.open?'📭':'🧰',.18,()=>{if(S.open&&!S.key){S.key=true;add('key');say('箱子裡有一把鑰匙！');beep(800,.15)}else say(S.open?'箱子空了。':'箱子上有三個顏色鎖。')});
+  if(S.open&&!S.key)put(50,40,'🗝️',.1,()=>{S.key=true;add('key');say('拿到鑰匙了！');beep(800,.15);draw()});
+  if(!S.open)[0,1,2].forEach(i=>put(40+i*10,57,DIAL[S.dial[i]],.075,()=>{S.dial[i]=(S.dial[i]+1)%3;beep(400+i*60,.05);if(S.dial.every((d,k)=>d===ANS[k])){S.open=true;say('喀啦！箱子打開了。');beep(900,.2)}draw()},'dial'));
+  const inv=$('#inv');inv.innerHTML='';
+  S.inv.forEach(k=>{if(k==='key'&&S.won)return;const d=document.createElement('div');d.className='slot'+(S.sel===k?' sel':'');d.textContent=ICON[k];
+    d.onpointerdown=e=>{e.preventDefault();S.sel=S.sel===k?null:k;if(k==='note')say('紙條：「紅 → 藍 → 綠」（照這個順序轉箱子的顏色鎖）');else if(S.sel)say('已選取'+ICON[k]+'，再點場景使用。');draw()};inv.appendChild(d)});
+}
+$('#rs').onclick=init;addEventListener('resize',draw);init();
+</script></body></html>

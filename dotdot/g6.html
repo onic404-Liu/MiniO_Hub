@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>疊疊高</title>
+<meta name="claude:search" content="單鍵時機遊戲：方塊左右來回移動，點一下放下，對不齊的部分會被切掉，越疊越高越窄，連續完美對齊會讓方塊變寬，類似 Stack 疊塔遊戲。">
+<link rel="stylesheet" href="common.css"></head><body>
+<canvas id="c"></canvas>
+<div class="bar"><div><div class="ttl" id="sc">0</div><div class="sub" id="bs"></div></div></div>
+<div class="hint" id="hn">點螢幕任何地方放下方塊</div>
+<script src="common.js"></script>
+<script>
+const cv=$('#c'),ctx=cv.getContext('2d');let W,H;fitCanvas(cv,(w,h)=>{W=w;H=h});
+const BH=30;let best=load('g6best',0),stack,cur,dir,speed,score,cam,camT,pieces,over,combo,w0;
+function reset(){w0=Math.min(W*.5,220);stack=[{x:W/2-w0/2,w:w0,hue:200}];score=0;combo=0;pieces=[];over=false;cam=0;camT=0;speed=170;nextBlock();$('#sc').textContent=0;$('#bs').textContent='最高 '+best;$('#hn').style.opacity=.75}
+function nextBlock(){const top=stack[stack.length-1];dir=Math.random()<.5?1:-1;cur={x:dir>0?-top.w:W,w:top.w,hue:(200+stack.length*9)%360}}
+function drop(){
+  if(over)return;const top=stack[stack.length-1],l=Math.max(cur.x,top.x),r=Math.min(cur.x+cur.w,top.x+top.w),ov=r-l;
+  if(ov<=0){over=true;pieces.push({x:cur.x,y:stack.length,w:cur.w,vy:0,hue:cur.hue});beep(100,.4,'sawtooth');buzz(80);
+    const nb=score>best;if(nb){best=score;save('g6best',best)}
+    setTimeout(()=>overlay('塔倒了','疊了 '+score+' 層'+(nb?'（新紀錄！）':''),[['再來一次',reset]]),500);return}
+  let nx,nw;
+  if(Math.abs(cur.x-top.x)<5){combo++;nx=top.x;nw=top.w;if(combo>=3){nw=Math.min(nw+8,w0);nx=top.x-(nw-top.w)/2}beep(600+combo*60,.12)}
+  else{combo=0;nx=l;nw=ov;beep(380,.08);
+    if(cur.x<top.x)pieces.push({x:cur.x,y:stack.length,w:l-cur.x,vy:0,hue:cur.hue});else pieces.push({x:r,y:stack.length,w:cur.x+cur.w-r,vy:0,hue:cur.hue})}
+  stack.push({x:nx,w:nw,hue:cur.hue});score++;speed=Math.min(170+score*5,420);$('#sc').textContent=score;$('#hn').style.opacity=0;
+  camT=Math.max(0,(stack.length-6)*BH);nextBlock();
+}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();drop()});
+let last=performance.now();
+function frame(t){
+  const dt=Math.min((t-last)/1000,.05);last=t;
+  if(!over){cur.x+=dir*speed*dt;if(cur.x+cur.w>W){cur.x=W-cur.w;dir=-1}if(cur.x<0){cur.x=0;dir=1}}
+  cam+=(camT-cam)*Math.min(1,dt*6);pieces.forEach(p=>{p.vy+=1400*dt;p.y-=p.vy*dt/BH});
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'hsl('+(220+score*3)%360+',50%,18%)');g.addColorStop(1,'#080a1c');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const base=H-90+cam,Y=i=>base-i*BH;
+  stack.forEach((b,i)=>{ctx.fillStyle='hsl('+b.hue+',70%,60%)';ctx.fillRect(b.x,Y(i)-BH,b.w,BH-2)});
+  if(!over||true){ctx.fillStyle='hsl('+cur.hue+',70%,60%)';ctx.fillRect(cur.x,Y(stack.length)-BH,cur.w,BH-2)}
+  pieces.forEach(p=>{ctx.fillStyle='hsl('+p.hue+',70%,45%)';ctx.fillRect(p.x,Y(p.y)-BH,p.w,BH-2)});
+  pieces=pieces.filter(p=>Y(p.y)<H+60);
+  if(combo>=2){ctx.fillStyle='#ffd34d';ctx.font='bold 20px sans-serif';ctx.textAlign='center';ctx.fillText('完美 ×'+combo,W/2,110)}
+  requestAnimationFrame(frame);
+}
+reset();requestAnimationFrame(frame);
+</script></body></html>

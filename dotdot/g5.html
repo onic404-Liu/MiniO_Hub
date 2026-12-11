@@ -1,0 +1,61 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>星塵放置</title>
+<meta name="claude:search" content="放置點擊（Idle Clicker）遊戲：點擊星球收集星塵，購買點擊強化與自動採集設備，星塵每秒自動增加，離線也會累積，還有隨機流星可點擊拿大獎。">
+<link rel="stylesheet" href="common.css">
+<style>
+#top{position:fixed;top:56px;left:0;right:0;text-align:center}
+#dust{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums}
+#rate{opacity:.7}
+#planet{position:fixed;left:50%;top:150px;transform:translateX(-50%);font-size:min(36vw,170px);line-height:1;transition:transform .08s;filter:drop-shadow(0 0 30px #7a8bff88);background:none;border:0;color:inherit;padding:0;cursor:pointer}
+#planet.hit{transform:translateX(-50%) scale(.92)}
+#shop{position:fixed;left:0;right:0;bottom:0;top:calc(150px + min(36vw,170px) + 20px);overflow:auto;padding:0 14px 20px}
+.it{display:flex;align-items:center;justify-content:space-between;background:#ffffff12;border-radius:14px;padding:10px 14px;margin-bottom:8px}
+.it b{display:block}.it span{font-size:13px;opacity:.7}
+.it button{font:inherit;color:#fff;border:0;border-radius:999px;padding:9px 16px;background:linear-gradient(135deg,#5b6bff,#c25bff);min-width:96px}
+.it button:disabled{background:#ffffff1c;color:#fff7}
+.fl{position:fixed;font-weight:800;pointer-events:none;animation:up .8s forwards;color:#ffe9a0}
+@keyframes up{to{transform:translateY(-70px);opacity:0}}
+#meteor{position:fixed;font-size:46px;z-index:8;border:0;background:none;animation:fall 6s linear forwards}
+@keyframes fall{from{transform:translate(0,-60px) rotate(0)}to{transform:translate(-120px,110vh) rotate(40deg)}}
+</style></head><body>
+<div class="bar"><div class="ttl">星塵放置</div><div class="btns"><button class="ib" id="rs">重設</button></div></div>
+<div id="top"><div id="dust">0</div><div id="rate"></div></div>
+<button id="planet">🪐</button>
+<div id="shop"></div>
+<script src="common.js"></script>
+<script>
+const UP=[
+ {k:'tap',n:'強化點擊',d:'每次點擊 +1',base:15,g:1.5,type:'tap'},
+ {k:'col',n:'星塵蒐集器',d:'每秒 +1',base:50,g:1.15,ps:1},
+ {k:'mine',n:'小行星礦場',d:'每秒 +8',base:450,g:1.17,ps:8},
+ {k:'ring',n:'戴森環',d:'每秒 +60',base:4200,g:1.19,ps:60},
+ {k:'gate',n:'星門',d:'每秒 +500',base:40000,g:1.22,ps:500}
+];
+let S=load('g5',{dust:0,lv:{},t:Date.now()});
+const fmt=n=>n<1e3?Math.floor(n)+'':n<1e6?(n/1e3).toFixed(1)+'K':n<1e9?(n/1e6).toFixed(2)+'M':n<1e12?(n/1e9).toFixed(2)+'B':(n/1e12).toFixed(2)+'T';
+const lvl=k=>S.lv[k]||0,cost=u=>Math.ceil(u.base*Math.pow(u.g,lvl(u.k)));
+const perTap=()=>1+lvl('tap'),rate=()=>UP.reduce((a,u)=>a+(u.ps?u.ps*lvl(u.k):0),0);
+(function offline(){const dt=Math.min((Date.now()-S.t)/1000,7200);if(dt>30&&rate()>0){const g=dt*rate()*.5;S.dust+=g;toast('離線收穫 +'+fmt(g))}S.t=Date.now()})();
+function renderShop(){
+  const sh=$('#shop');sh.innerHTML='';
+  UP.forEach(u=>{const d=document.createElement('div');d.className='it';d.innerHTML='<div><b>'+u.n+' Lv.'+lvl(u.k)+'</b><span>'+u.d+'</span></div>';
+    const b=document.createElement('button');b.textContent=fmt(cost(u))+' ✨';b.dataset.k=u.k;b.onclick=()=>buy(u);d.appendChild(b);sh.appendChild(d)});
+  refresh();
+}
+function refresh(){$('#dust').textContent=fmt(S.dust);$('#rate').textContent='每秒 '+fmt(rate())+'　每點 +'+perTap();
+  document.querySelectorAll('#shop button').forEach(b=>{const u=UP.find(x=>x.k===b.dataset.k);b.disabled=S.dust<cost(u);b.textContent=fmt(cost(u))+' ✨'})}
+function buy(u){const c=cost(u);if(S.dust>=c){S.dust-=c;S.lv[u.k]=lvl(u.k)+1;beep(600,.1);renderShop()}}
+function float(x,y,t){const f=document.createElement('div');f.className='fl';f.textContent=t;f.style.left=x-10+'px';f.style.top=y-20+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),800)}
+const pl=$('#planet');
+pl.onpointerdown=e=>{e.preventDefault();S.dust+=perTap();pl.classList.add('hit');setTimeout(()=>pl.classList.remove('hit'),80);beep(300+Math.random()*100,.04);float(e.clientX,e.clientY,'+'+perTap());refresh()};
+setInterval(()=>{S.dust+=rate()/10;refresh()},100);
+setInterval(()=>{S.t=Date.now();save('g5',S)},1500);
+function meteor(){
+  if(!document.getElementById('meteor')){const m=document.createElement('button');m.id='meteor';m.textContent='☄️';m.style.left=(20+Math.random()*(innerWidth-100))+'px';
+    m.onpointerdown=e=>{e.stopPropagation();const g=Math.max(50,rate()*40+perTap()*50);S.dust+=g;float(e.clientX,e.clientY,'流星 +'+fmt(g));beep(900,.2);m.remove();refresh()};
+    document.body.appendChild(m);setTimeout(()=>m.remove(),6000)}
+  setTimeout(meteor,20000+Math.random()*25000);
+}
+setTimeout(meteor,8000);
+$('#rs').onclick=()=>overlay('重設進度？','星塵與所有升級都會歸零。',[['確定',()=>{S={dust:0,lv:{},t:Date.now()};save('g5',S);renderShop()}],['取消']]);
+renderShop();
+</script></body></html>

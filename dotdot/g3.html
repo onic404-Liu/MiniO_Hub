@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>色彩分類</title>
+<meta name="claude:search" content="水色分類（Water Sort）風格的點擊益智遊戲：點一支試管再點另一支，把同色液體倒進去，讓每支試管只剩一種顏色。可復原、可加空管。">
+<link rel="stylesheet" href="common.css">
+<style>
+#wrap{position:fixed;inset:70px 10px 70px;display:flex;flex-wrap:wrap;gap:22px 14px;justify-content:center;align-content:center}
+.tube{width:46px;height:176px;border:3px solid #ffffff55;border-top:none;border-radius:0 0 24px 24px;display:flex;flex-direction:column-reverse;padding:3px;gap:2px;transition:transform .15s;background:#ffffff08}
+.tube.sel{transform:translateY(-16px);border-color:#fff}
+.seg{flex:1;border-radius:6px}
+.seg:first-child{border-radius:6px 6px 18px 18px}
+</style></head><body>
+<div class="bar"><div><div class="ttl" id="t"></div><div class="sub" id="s"></div></div><div class="btns"><button class="ib" id="ad">＋空管</button><button class="ib" id="un">↶</button><button class="ib" id="rs">⟲</button></div></div>
+<div id="wrap"></div>
+<div class="hint">點一支試管，再點另一支，把最上面的同色液體倒過去。</div>
+<script src="common.js"></script>
+<script>
+const COL=['#ff5d73','#4da3ff','#ffd34d','#5be08c','#c27bff','#ff9a3c','#3de0d0','#ff8ad8','#b0b8c8'],CAP=4;
+let lv=load('g3lv',1),T,sel=null,hist,added;
+function gen(){
+  const c=Math.min(2+lv,9);let segs=[];for(let i=0;i<c;i++)for(let j=0;j<CAP;j++)segs.push(i);shuffle(segs);
+  T=[];for(let i=0;i<c;i++)T.push(segs.splice(0,CAP));T.push([],[]);sel=null;hist=[];added=false;
+}
+function render(){
+  const w=$('#wrap');w.innerHTML='';
+  T.forEach((t,i)=>{const d=document.createElement('div');d.className='tube'+(sel===i?' sel':'');
+    t.forEach(c=>{const s=document.createElement('div');s.className='seg';s.style.background=COL[c];d.appendChild(s)});
+    d.onpointerdown=e=>{e.preventDefault();tap(i)};w.appendChild(d)});
+  $('#t').textContent='第 '+lv+' 關';$('#s').textContent='顏色 '+(T.length-2-(added?1:0));$('#ad').disabled=added;$('#un').disabled=!hist.length;
+}
+function topRun(t){let k=0;const c=t[t.length-1];while(k<t.length&&t[t.length-1-k]===c)k++;return k}
+function tap(i){
+  if(sel===null){if(T[i].length){sel=i;beep(400,.05)}render();return}
+  if(sel===i){sel=null;render();return}
+  const a=T[sel],b=T[i];
+  if(a.length&&(b.length===0||b[b.length-1]===a[a.length-1])&&b.length<CAP){
+    hist.push(JSON.stringify(T));const c=a[a.length-1];let k=Math.min(topRun(a),CAP-b.length);
+    while(k--){b.push(a.pop())}beep(300+c*40,.12);sel=null;render();
+    if(T.every(t=>t.length===0||(t.length===CAP&&t.every(x=>x===t[0])))){setTimeout(()=>{lv++;save('g3lv',lv);beep(880,.25);overlay('完成！','每支試管都只剩一種顏色。',[['下一關',()=>{gen();render()}]])},350)}
+  }else{ if(T[i].length){sel=i}else sel=null; beep(150,.08,'square');render()}
+}
+$('#un').onclick=()=>{if(hist.length){T=JSON.parse(hist.pop());sel=null;render()}};
+$('#rs').onclick=()=>{gen();render()};
+$('#ad').onclick=()=>{if(!added){added=true;T.push([]);render()}};
+gen();render();
+</script></body></html>
