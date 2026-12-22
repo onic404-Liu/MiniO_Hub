@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>合成工坊</title>
+<meta name="claude:search" content="合成（Merge）遊戲：用能量生出小植物，點兩個相同的物件合成更高階的，再送去滿足訂單賺金幣，能量會隨時間恢復。">
+<link rel="stylesheet" href="common.css">
+<style>
+#orders{position:fixed;top:56px;left:10px;right:10px;display:flex;gap:8px}
+.od{flex:1;background:#ffffff14;border-radius:14px;padding:8px 4px;text-align:center;font-size:30px;border:2px solid transparent}
+.od small{display:block;font-size:12px;opacity:.8}
+.od.ok{border-color:#5be08c}
+#grid{position:fixed;left:50%;top:50%;transform:translate(-50%,-44%);display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.c{background:#ffffff0d;border-radius:12px;display:flex;align-items:center;justify-content:center;position:relative}
+.c.sel{outline:3px solid #fff;background:#ffffff26}
+.c span{pointer-events:none}
+.c.pop{animation:pop .3s}
+@keyframes pop{50%{transform:scale(1.25)}}
+#sp{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);font-size:18px;padding:14px 36px}
+</style></head><body>
+<div class="bar"><div><div class="ttl" id="t"></div><div class="sub" id="s"></div></div></div>
+<div id="orders"></div><div id="grid"></div>
+<button class="main" id="sp"></button>
+<script src="common.js"></script>
+<script>
+const IT=['🌱','🌿','🍀','🌷','🌻','🌳','🍎','🧺','🏆'],ROWS=6,COLS=5,EMAX=8,REGEN=3000;
+let S=load('g7',{cells:Array(ROWS*COLS).fill(-1),en:EMAX,t:Date.now(),coins:0,orders:[]});
+let sel=-1;
+function tick(){const d=Date.now()-S.t;if(S.en<EMAX){const n=Math.floor(d/REGEN);if(n>0){S.en=Math.min(EMAX,S.en+n);S.t+=n*REGEN}}else S.t=Date.now()}
+function newOrder(){const mx=Math.max(1,...S.cells);const lvl=Math.min(8,Math.max(2,1+rnd(Math.min(mx+1,6))+1));return{lv:lvl,r:lvl*lvl*3}}
+if(!S.orders.length)S.orders=[newOrder(),newOrder(),newOrder()];
+if(S.cells.every(c=>c<0)){[0,0,0,1].forEach(l=>{const e=S.cells.map((c,i)=>c<0?i:-1).filter(i=>i>=0);S.cells[e[rnd(e.length)]]=l})}
+function render(){
+  tick();const g=$('#grid');g.innerHTML='';const cs=Math.min((innerWidth-32)/COLS,(innerHeight-260)/ROWS,72);g.style.gridTemplateColumns='repeat(5,'+cs+'px)';g.style.gridAutoRows=cs+'px';
+  S.cells.forEach((c,i)=>{const d=document.createElement('div');d.className='c'+(sel===i?' sel':'');if(c>=0){d.innerHTML='<span style="font-size:'+cs*.6+'px">'+IT[c]+'</span>'}d.onpointerdown=e=>{e.preventDefault();tap(i)};d.id='c'+i;g.appendChild(d)});
+  const o=$('#orders');o.innerHTML='';S.orders.forEach((od,i)=>{const d=document.createElement('div');const sc=sel>=0&&S.cells[sel]===od.lv-1;d.className='od'+(sc?' ok':'');d.innerHTML=IT[od.lv-1]+'<small>🪙 '+od.r+'</small>';d.onpointerdown=e=>{e.preventDefault();deliver(i)};o.appendChild(d)});
+  $('#t').textContent='🪙 '+S.coins;$('#s').textContent='⚡ '+S.en+'/'+EMAX+(S.en<EMAX?'（每 3 秒 +1）':'');
+  $('#sp').textContent='生成 ⚡1';$('#sp').disabled=S.en<1;save('g7',S);
+}
+function pop(i){const e=$('#c'+i);if(e){e.classList.add('pop')}}
+function tap(i){
+  const c=S.cells[i];
+  if(sel<0){if(c>=0){sel=i;beep(400,.04)}render();return}
+  if(sel===i){sel=-1;render();return}
+  const s=S.cells[sel];
+  if(c<0){S.cells[i]=s;S.cells[sel]=-1;sel=-1;beep(300,.05)}
+  else if(c===s&&c<IT.length-1){S.cells[i]=c+1;S.cells[sel]=-1;sel=-1;beep(500+c*70,.14);buzz(15);render();pop(i);return}
+  else{sel=i;beep(400,.04)}
+  render();
+}
+function deliver(k){
+  if(sel<0){toast('先點一個物件，再點訂單');return}
+  const od=S.orders[k];if(S.cells[sel]===od.lv-1){S.coins+=od.r;S.cells[sel]=-1;S.orders[k]=newOrder();sel=-1;beep(900,.2);buzz(40);render()}else toast('這張訂單要 '+IT[od.lv-1])
+}
+$('#sp').onpointerdown=e=>{e.preventDefault();tick();if(S.en<1)return;const em=S.cells.map((c,i)=>c<0?i:-1).filter(i=>i>=0);if(!em.length){toast('格子滿了，先合成吧');return}
+  if(S.en===EMAX)S.t=Date.now();S.en--;S.cells[em[rnd(em.length)]]=Math.random()<.12?1:0;beep(700,.06);render()};
+setInterval(render,1000);addEventListener('resize',render);render();
+</script></body></html>

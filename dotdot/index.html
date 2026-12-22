@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>點點遊戲實驗室</title>
+<meta name="claude:search" content="十個手機點擊類遊戲原型的試玩選單，附市場分析報告：點擊移動解謎、滑走方塊、色彩分類、螺絲解鎖、星塵放置、疊疊高、合成工坊、潛行解謎、連鎖爆破、小房間逃脫。可以逐一試玩並用愛心標記喜歡的。">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0d1024;color:#eef1ff;font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 20px) 16px 60px}
+h1{font-size:32px;margin:0;background:linear-gradient(90deg,#5ee1ff,#ff7ad9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{opacity:.75;margin:4px 0 18px;line-height:1.6}
+.rep{display:block;background:linear-gradient(135deg,#2a2f6b,#3a2a6b);border-radius:16px;padding:14px 16px;margin-bottom:16px;color:inherit;text-decoration:none;cursor:pointer;border:0;width:100%;text-align:left;font:inherit}
+.rep b{font-size:17px}.rep span{display:block;font-size:13.5px;opacity:.8;margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
+.card{background:#ffffff10;border-radius:16px;padding:14px 12px 12px;position:relative;display:flex;flex-direction:column;gap:4px}
+.ic{font-size:34px;line-height:1}.nm{font-weight:800;font-size:16px}.gn{font-size:12px;opacity:.7}
+.ds{font-size:13px;opacity:.85;flex:1;line-height:1.5;margin:2px 0 8px}
+.mk{font-size:12px;color:#ffd34d}
+.pl{font:inherit;border:0;border-radius:999px;padding:9px 0;color:#fff;font-weight:700;background:linear-gradient(135deg,#5b6bff,#c25bff);cursor:pointer}
+.hb{position:absolute;right:8px;top:6px;font-size:22px;background:none;border:0;cursor:pointer;color:#fff5;padding:6px}
+.hb.on{color:#ff5d8a}
+.num{position:absolute;left:10px;top:8px;font-size:12px;opacity:.5}
+.card .ic{margin-top:14px}
+#ov{position:fixed;inset:0;background:#0d1024;display:none;flex-direction:column;z-index:10}
+#ov.show{display:flex}
+#hd{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 6px) 10px 6px;background:#161a40;flex:none}
+#hd button{font:inherit;color:#fff;border:0;border-radius:10px;background:#ffffff1f;padding:7px 12px}
+#hd .t{flex:1;font-weight:700;font-size:15px}
+#fr{flex:1;width:100%;border:0;background:#0d1024}
+#sum{margin-top:18px;font-size:14px;opacity:.85}
+</style></head><body>
+<main>
+<h1>點點遊戲實驗室</h1>
+<p class="sub">十個點擊類手機遊戲原型。每個都能直接玩，玩完按 ♥ 標記喜歡的，再告訴我是哪幾個。</p>
+<button class="rep" id="rp"><b>📊 先看市場分析報告</b><span>全球與台灣市場、益智子類型、十個方向評分比較（含資料來源）</span></button>
+<div class="grid" id="grid"></div>
+<p id="sum"></p>
+</main>
+<div id="ov"><div id="hd"><button id="bk">← 返回</button><div class="t" id="tt"></div><button id="rl">↻</button></div><iframe id="fr" title="game"></iframe></div>
+<script>
+const G=[
+['g1','🟣','光點迷宮','點擊移動解謎','點哪走哪，推箱子、撿鑰匙、開門。5 關。','貼近你的口味'],
+['g2','⬅️','滑走方塊','Tap Away 點擊消除','點方塊讓它朝箭頭滑出去，順序錯了就撞到。','市場：中'],
+['g3','🧪','色彩分類','Sort 分類益智','點試管倒色，每管只留一色。','市場：強（2025 成長 116%）'],
+['g4','🔩','螺絲解鎖','Screw 螺絲益智','拆沒被壓住的螺絲，托盤三個同色就消除。','市場：強（留存最好）'],
+['g5','🪐','星塵放置','Idle 放置點擊','點星球賺星塵，買設備自動賺，離線也累積。','市場：中（資料少）'],
+['g6','🧱','疊疊高','單鍵時機','點一下放下方塊，對不準就被切掉。','市場：弱'],
+['g7','🌻','合成工坊','Merge 合成','生出小植物，兩兩合成，送去滿足訂單。','市場：強（變現最好）'],
+['g8','🕵️','潛行光點','回合潛行解謎','你走一步守衛走一步，躲開紅色視線到出口。3 關。','貼近你的口味'],
+['g9','💥','連鎖爆破','Chain Reaction','點泡泡變大，爆開打到別的引發連鎖，清光所有泡泡。','市場：中'],
+['g10','🚪','小房間逃脫','點擊式密室','找手電筒、看紙條、解密碼鎖、拿鑰匙逃出去。','貼近你的口味']
+];
+let fav={};try{fav=JSON.parse(localStorage.getItem('lab_fav')||'{}')}catch(e){}
+const grid=document.getElementById('grid');
+function sum(){const f=G.filter(g=>fav[g[0]]).map(g=>g[2]);document.getElementById('sum').textContent=f.length?'♥ 我喜歡的：'+f.join('、'):''}
+G.forEach((g,i)=>{const c=document.createElement('div');c.className='card';
+ c.innerHTML='<span class="num">#'+(i+1)+'</span><button class="hb'+(fav[g[0]]?' on':'')+'">♥</button><div class="ic">'+g[1]+'</div><div class="nm">'+g[2]+'</div><div class="gn">'+g[3]+'</div><div class="ds">'+g[4]+'</div><div class="mk">'+g[5]+'</div>';
+ const b=document.createElement('button');b.className='pl';b.textContent='試玩';b.onclick=()=>open(g[0]+'.html',g[2]);c.appendChild(b);
+ c.querySelector('.hb').onclick=e=>{fav[g[0]]=!fav[g[0]];e.target.classList.toggle('on',fav[g[0]]);try{localStorage.setItem('lab_fav',JSON.stringify(fav))}catch(_){}sum()};
+ grid.appendChild(c)});
+sum();
+const ov=document.getElementById('ov'),fr=document.getElementById('fr');let cur='';
+function open(u,t){cur=u;document.getElementById('tt').textContent=t;fr.src=u;ov.classList.add('show')}
+document.getElementById('bk').onclick=()=>{ov.classList.remove('show');fr.src='about:blank'};
+document.getElementById('rl').onclick=()=>{fr.src=cur};
+document.getElementById('rp').onclick=()=>open('report.html','市場分析報告');
+</script></body></html>

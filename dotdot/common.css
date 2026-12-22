@@ -1,0 +1,16 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+html,body{margin:0;height:100%;background:#0d1024;color:#eef1ff;font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.bar{position:fixed;left:0;right:0;top:0;padding:10px 14px 0;display:flex;justify-content:space-between;align-items:center;z-index:5;pointer-events:none}
+.bar>*{pointer-events:auto}
+.ttl{font-weight:800;font-size:18px}.sub{opacity:.75;font-size:14px}
+.btns{display:flex;gap:8px}
+.ib{font:inherit;color:#fff;border:0;border-radius:12px;padding:8px 14px;font-size:15px;background:#ffffff1c;cursor:pointer}
+.ib:active{transform:scale(.95)}.ib:disabled{opacity:.35}
+.hint{position:fixed;left:0;right:0;bottom:14px;text-align:center;font-size:14px;opacity:.75;padding:0 20px;pointer-events:none}
+.panel{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:#0d1024ee}
+.panel h2{font-size:30px;margin:0 0 8px}.panel p{opacity:.8;margin:0 0 20px;line-height:1.6}
+.main{font:inherit;color:#fff;border:0;border-radius:999px;padding:14px 40px;font-size:19px;font-weight:700;background:linear-gradient(135deg,#5b6bff,#c25bff);box-shadow:0 8px 24px #5b6bff55;cursor:pointer;margin:6px}
+.main:active{transform:scale(.96)}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#000b;padding:8px 16px;border-radius:999px;font-size:14px;z-index:30;pointer-events:none;animation:tf 1.8s forwards}
+@keyframes tf{0%{opacity:0}10%,80%{opacity:1}100%{opacity:0}}
