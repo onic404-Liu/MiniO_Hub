@@ -19,7 +19,7 @@ let S,sw,sh;
 function init(){S={flash:false,note:false,open:false,key:false,inv:[],sel:null,dial:[0,0,0],won:false};say('你被鎖在一個小房間裡。四處點點看，找出口。');draw()}
 const DIAL=['🟢','🔴','🔵'],ANS=[1,2,0];
 function say(t){$('#msg').textContent=t}
-function add(it){if(!S.inv.includes(it))S.inv.push(it)}
+function add(it){if(!S.inv.includes(it))S.inv.push(it);draw()}
 const ICON={flash:'🔦',note:'📝',key:'🗝️'};
 function draw(){
   sw=Math.min(innerWidth-20,(innerHeight-250)*.75);sh=sw/.75;const st=$('#stage');st.style.width=sw+'px';st.style.height=sh+'px';st.innerHTML='';
