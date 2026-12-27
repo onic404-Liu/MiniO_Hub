@@ -1,0 +1,60 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>螺絲解鎖</title>
+<meta name="claude:search" content="螺絲解鎖（Screw Puzzle）風格遊戲：點擊沒有被壓住的螺絲把它拆下放進托盤，托盤裡三個同色會消除，托盤滿了就失敗，拆光所有板子過關。">
+<link rel="stylesheet" href="common.css"></head><body>
+<canvas id="c"></canvas>
+<div class="bar"><div><div class="ttl" id="t"></div><div class="sub" id="s"></div></div><div class="btns"><button class="ib" id="rs">⟲ 重來</button></div></div>
+<div class="hint">點沒被別的板子壓住的螺絲。托盤裡三個同色會消除。</div>
+<script src="common.js"></script>
+<script>
+const cv=$('#c'),ctx=cv.getContext('2d');let W,H;
+fitCanvas(cv,(w,h)=>{W=w;H=h});
+const COL=['#ff5d73','#4da3ff','#ffd34d','#5be08c','#c27bff','#ff9a3c'],PL=['#8a93c9','#7aa7c7','#a58fc9','#c79a8f','#8fc9a8','#c9c28f','#8fb4c9'];
+const SLOTS=6;let lv=load('g4lv',1),plates,tray,fly,over;
+function gen(){
+  const P=Math.min(3+lv,7),nc=Math.min(P,5);let cols=[];
+  for(let i=0;i<P;i++){const c=i%nc;cols.push(c,c,c)}shuffle(cols);
+  plates=[];const bt=90,bb=H-150,w=Math.min(W*.62,230);
+  for(let i=0;i<P;i++){
+    const p={cx:W*(.3+Math.random()*.4),cy:bt+60+Math.random()*(bb-bt-120),a:(Math.random()-.5)*2.2,w,h:40,col:PL[i%PL.length],s:[]};
+    [-1,0,1].forEach(k=>p.s.push({lx:k*(w/2-20),c:cols.pop()}));plates.push(p);
+  }
+  tray=[];fly=[];over=false;stat();
+}
+function pos(p,lx){return [p.cx+Math.cos(p.a)*lx,p.cy+Math.sin(p.a)*lx]}
+function inside(p,x,y){const dx=x-p.cx,dy=y-p.cy,c=Math.cos(-p.a),s=Math.sin(-p.a),lx=dx*c-dy*s,ly=dx*s+dy*c;return Math.abs(lx)<=p.w/2+2&&Math.abs(ly)<=p.h/2+2}
+function covered(pi,x,y){for(let j=pi+1;j<plates.length;j++)if(inside(plates[j],x,y))return true;return false}
+function stat(){$('#t').textContent='第 '+lv+' 關';$('#s').textContent='剩餘螺絲 '+plates.reduce((a,p)=>a+p.s.length,0)}
+function trayXY(i){const sw=Math.min(54,(W-30)/SLOTS);return [W/2+(i-(SLOTS-1)/2)*sw,H-80,sw]}
+cv.addEventListener('pointerdown',e=>{
+  e.preventDefault();if(over)return;
+  for(let pi=plates.length-1;pi>=0;pi--){const p=plates[pi];
+    for(let k=0;k<p.s.length;k++){const [x,y]=pos(p,p.s[k].lx);
+      if(Math.hypot(e.clientX-x,e.clientY-y)<24){
+        if(covered(pi,x,y)){beep(140,.08,'square');buzz(30);return}
+        const s=p.s.splice(k,1)[0];tray.push(s.c);const [tx,ty]=trayXY(tray.length-1);fly.push({c:s.c,x0:x,y0:y,t:0,idx:tray.length-1});beep(520,.06);
+        if(!p.s.length){plates.splice(pi,1)}
+        setTimeout(settle,230);stat();return}
+    }}
+});
+function settle(){
+  const cnt={};tray.forEach(c=>cnt[c]=(cnt[c]||0)+1);
+  const m=Object.keys(cnt).find(c=>cnt[c]>=3);
+  if(m!==undefined){let r=0;tray=tray.filter(c=>c==m&&r<3?(r++,false):true);beep(800,.15);buzz(40);fly=[]}
+  if(!plates.length){over=true;lv++;save('g4lv',lv);setTimeout(()=>overlay('全部拆完！','螺絲都歸位了。',[['下一關',gen]]),300)}
+  else if(tray.length>=SLOTS){over=true;setTimeout(()=>overlay('托盤滿了','三個同色才能消除，下次先拆能湊對的。',[['再試一次',gen]]),300)}
+}
+$('#rs').onclick=gen;
+function draw(){
+  ctx.fillStyle='#0d1024';ctx.fillRect(0,0,W,H);
+  plates.forEach((p,pi)=>{ctx.save();ctx.translate(p.cx,p.cy);ctx.rotate(p.a);ctx.fillStyle=p.col;ctx.shadowColor='#0008';ctx.shadowBlur=10;ctx.beginPath();ctx.roundRect(-p.w/2,-p.h/2,p.w,p.h,14);ctx.fill();ctx.restore()});
+  plates.forEach((p,pi)=>p.s.forEach(s=>{const [x,y]=pos(p,s.lx),cov=covered(pi,x,y);
+    ctx.fillStyle=cov?'#2b2f55':COL[s.c];ctx.beginPath();ctx.arc(x,y,13,0,6.283);ctx.fill();
+    ctx.strokeStyle=cov?'#555a88':'#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-7,y-7);ctx.lineTo(x+7,y+7);ctx.stroke();
+    if(cov){ctx.fillStyle='#00000066';ctx.beginPath();ctx.arc(x,y,13,0,6.283);ctx.fill()}}));
+  for(let i=0;i<SLOTS;i++){const [x,y,sw]=trayXY(i);ctx.fillStyle='#ffffff14';ctx.beginPath();ctx.roundRect(x-sw/2+3,y-24,sw-6,48,10);ctx.fill();
+    if(i<tray.length){let f=fly.find(f=>f.idx===i&&f.t<1),px=x,py=y;if(f){f.t=Math.min(1,f.t+.09);const e=1-Math.pow(1-f.t,3);px=f.x0+(x-f.x0)*e;py=f.y0+(y-f.y0)*e}
+      ctx.fillStyle=COL[tray[i]];ctx.beginPath();ctx.arc(px,py,14,0,6.283);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px-7,py-7);ctx.lineTo(px+7,py+7);ctx.stroke()}}
+  requestAnimationFrame(draw);
+}
+gen();draw();
+</script></body></html>

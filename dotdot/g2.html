@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>滑走方塊</title>
+<meta name="claude:search" content="點擊方塊讓它朝箭頭方向滑出棋盤的順序解謎小遊戲，路被擋住會撞到並扣心，清空棋盤過關，類似 Tap Away 類點擊消除遊戲。">
+<link rel="stylesheet" href="common.css">
+<style>
+#stage{position:fixed;left:50%;top:50%;transform:translate(-50%,-48%)}
+.b{position:absolute;border-radius:22%;display:flex;align-items:center;justify-content:center;font-weight:900;color:#0d1024;transition:transform .45s cubic-bezier(.5,0,.9,.6),opacity .45s;box-shadow:inset 0 -4px 0 #0003}
+.cellbg{position:absolute;border-radius:22%;background:#ffffff0a}
+.bump{animation:bump .25s}
+@keyframes bump{50%{filter:brightness(1.8)}}
+</style></head><body>
+<div class="bar"><div><div class="ttl" id="t"></div><div class="sub" id="s"></div></div><div class="btns"><button class="ib" id="rs">⟲ 重來</button></div></div>
+<div id="stage"></div>
+<div class="hint">點方塊，它會朝箭頭方向滑走。路被擋住就會撞到，只有 3 顆心。</div>
+<script src="common.js"></script>
+<script>
+const D=[[0,-1],[1,0],[0,1],[-1,0]],AR=['↑','→','↓','←'],COL=['#5ee1ff','#ff7ad9','#ffd34d','#7affb8'];
+let lv=load('g2lv',1),n,g,hearts,left,busy,els,S,C;
+function clear(x,y,d){x+=D[d][0];y+=D[d][1];while(x>=0&&y>=0&&x<n&&y<n){if(g[y][x]>=0)return false;x+=D[d][0];y+=D[d][1]}return true}
+function gen(){
+  n=Math.min(4+Math.floor((lv-1)/2),8);g=Array.from({length:n},()=>Array(n).fill(-1));
+  const k=Math.round(n*n*Math.min(.5+lv*.03,.8));let placed=0;
+  for(let i=0;i<4000&&placed<k;i++){const x=rnd(n),y=rnd(n),d=rnd(4);if(g[y][x]<0&&clear(x,y,d)){g[y][x]=d;placed++}}
+  left=placed;
+}
+function render(){
+  const st=$('#stage');st.innerHTML='';S=Math.min(innerWidth-24,innerHeight-190,460);C=S/n;st.style.width=st.style.height=S+'px';els={};
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const bg=document.createElement('div');bg.className='cellbg';Object.assign(bg.style,{left:x*C+3+'px',top:y*C+3+'px',width:C-6+'px',height:C-6+'px'});st.appendChild(bg);
+    if(g[y][x]>=0){const d=g[y][x],e=document.createElement('div');e.className='b';e.textContent=AR[d];
+      Object.assign(e.style,{left:x*C+3+'px',top:y*C+3+'px',width:C-6+'px',height:C-6+'px',background:COL[d],fontSize:C*.5+'px'});
+      e.onpointerdown=ev=>{ev.preventDefault();tap(x,y)};st.appendChild(e);els[x+','+y]=e}
+  }
+  stat();
+}
+function stat(){$('#t').textContent='第 '+lv+' 關';$('#s').textContent='剩餘 '+left+'　'+'❤'.repeat(hearts)+'🖤'.repeat(3-hearts)}
+function tap(x,y){
+  if(busy)return;const d=g[y][x];if(d<0)return;const e=els[x+','+y];
+  if(clear(x,y,d)){
+    g[y][x]=-1;left--;beep(500+left*12,.08);const far=(n+1)*C;
+    e.style.transform='translate('+D[d][0]*far+'px,'+D[d][1]*far+'px)';e.style.opacity=0;e.style.pointerEvents='none';
+    stat();if(left===0){busy=true;setTimeout(()=>{lv++;save('g2lv',lv);beep(880,.2);overlay('過關！','準備好下一關了嗎？',[['下一關',start]])},600)}
+  }else{
+    hearts--;buzz(60);beep(120,.2,'square');e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump');
+    e.animate([{transform:'translate(0,0)'},{transform:'translate('+D[d][0]*8+'px,'+D[d][1]*8+'px)'},{transform:'translate(0,0)'}],{duration:200});
+    stat();if(hearts<=0){busy=true;setTimeout(()=>overlay('撞壞了','要先想好哪個方塊的路是空的。',[['再試一次',start]]),300)}
+  }
+}
+function start(){hearts=3;busy=false;gen();render()}
+$('#rs').onclick=start;addEventListener('resize',()=>{if(g)render()});start();
+</script></body></html>

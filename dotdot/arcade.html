@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>點點星球 · 手機點點樂</title>
+<meta name="claude:search" content="一款可在手機上玩的點點點小遊戲：在限時內點擊不斷冒出的彩色光球，連擊加倍，避開炸彈、吃金球與時鐘。每局賺金幣，可升級時間、光球大小與金球機率。深色宇宙風格，類似 Tap 反應類 / 點擊類 hyper-casual 遊戲。">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+html,body{margin:0;height:100%;background:#0b0d1f;color:#eef1ff;font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 16px 0;display:none;pointer-events:none}
+#hud .row{display:flex;justify-content:space-between;align-items:flex-end}
+#score{font-size:40px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+#combo{font-size:18px;font-weight:700;color:#ffd34d;min-height:24px;text-align:right}
+#bar{height:8px;border-radius:4px;background:#ffffff22;margin-top:8px;overflow:hidden}
+#bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#5ee1ff,#a77bff);transition:width .1s linear}
+.panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 16px);text-align:center;background:radial-gradient(ellipse at 50% 30%,#1b1f4acc,#0b0d1fee 70%);overflow:auto}
+.panel.hide{display:none}
+h1{font-size:44px;margin:0 0 4px;letter-spacing:4px;background:linear-gradient(90deg,#5ee1ff,#ff7ad9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{opacity:.75;margin:0 0 22px;font-size:15px}
+button{font:inherit;color:#fff;border:0;border-radius:999px;padding:15px 44px;font-size:20px;font-weight:700;background:linear-gradient(135deg,#5b6bff,#c25bff);box-shadow:0 8px 24px #5b6bff55;cursor:pointer}
+button:active{transform:scale(.96)}
+button.ghost{background:#ffffff18;box-shadow:none;font-size:16px;padding:11px 28px;margin-top:12px}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;text-align:left;font-size:14px;margin:0 0 22px;opacity:.9}
+.dot{width:18px;height:18px;border-radius:50%;display:inline-block;vertical-align:middle}
+.stat{font-size:15px;opacity:.8;margin:14px 0 0}
+.big{font-size:64px;font-weight:800;margin:4px 0}
+.shop{width:100%;max-width:360px;margin:18px 0 4px;display:grid;gap:10px}
+.item{display:flex;align-items:center;justify-content:space-between;background:#ffffff12;border-radius:14px;padding:10px 14px;text-align:left;font-size:14px}
+.item b{display:block;font-size:15px}
+.item button{font-size:14px;padding:8px 16px;box-shadow:none}
+.item button:disabled{background:#ffffff1a;color:#fff8;cursor:default}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><div class="row"><div id="score">0</div><div id="combo"></div></div><div id="bar"><i id="barfill"></i></div></div>
+
+<div class="panel" id="menu">
+  <h1>點點星球</h1>
+  <p class="sub">在光球消失前，點掉它們！</p>
+  <div class="legend">
+    <span class="dot" style="background:#5ee1ff"></span><span>一般光球：+10，連擊越高倍率越大</span>
+    <span class="dot" style="background:#ffd34d"></span><span>金球：+50 並獲得金幣</span>
+    <span class="dot" style="background:#6dff9c"></span><span>時鐘：+3 秒</span>
+    <span class="dot" style="background:#ff4d6d"></span><span>炸彈：別點！扣 4 秒、連擊歸零</span>
+  </div>
+  <button id="startBtn">開始遊戲</button>
+  <p class="stat" id="menuStat"></p>
+  <div class="shop" id="shopMenu"></div>
+</div>
+
+<div class="panel hide" id="over">
+  <div class="sub">本局得分</div>
+  <div class="big" id="finalScore">0</div>
+  <div class="stat" id="finalInfo"></div>
+  <div class="shop" id="shopOver"></div>
+  <button id="againBtn" style="margin-top:14px">再玩一局</button>
+</div>
+
+<script>
+(function(){
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',resize);resize();
+
+/* ---------- 存檔 ---------- */
+let save={best:0,coins:0,up:{time:0,size:0,gold:0}};
+try{const s=JSON.parse(localStorage.getItem('dotdot_save')||'null');if(s)save=Object.assign(save,s,{up:Object.assign(save.up,s.up||{})})}catch(e){}
+function persist(){try{localStorage.setItem('dotdot_save',JSON.stringify(save))}catch(e){}}
+
+const UPS=[
+ {k:'time',name:'延長時間',desc:l=>'每局 '+(60+5*l)+' 秒 → '+(65+5*l)+' 秒'},
+ {k:'size',name:'放大光球',desc:l=>'更好點，半徑 +4'},
+ {k:'gold',name:'金球機率',desc:l=>'出現率 '+(6+2*l)+'% → '+(8+2*l)+'%'}
+];
+const MAXLV=5, cost=l=>30*(l+1);
+function renderShop(el){
+  el.innerHTML='';
+  const head=document.createElement('div');head.className='stat';head.style.margin='0';head.textContent='金幣：'+save.coins;el.appendChild(head);
+  UPS.forEach(u=>{
+    const l=save.up[u.k],d=document.createElement('div');d.className='item';
+    d.innerHTML='<div><b>'+u.name+' Lv.'+l+'</b><span style="opacity:.7">'+(l>=MAXLV?'已滿級':u.desc(l))+'</span></div>';
+    const b=document.createElement('button');
+    if(l>=MAXLV){b.textContent='MAX';b.disabled=true}else{b.textContent=cost(l)+' 💰';b.disabled=save.coins<cost(l)}
+    b.onclick=()=>{if(save.coins>=cost(l)&&l<MAXLV){save.coins-=cost(l);save.up[u.k]++;persist();beep(660,.08);refreshShops()}};
+    d.appendChild(b);el.appendChild(d);
+  });
+}
+function refreshShops(){renderShop($('shopMenu'));renderShop($('shopOver'));$('menuStat').textContent='最高分：'+save.best}
+
+/* ---------- 音效 ---------- */
+let ac=null;
+function beep(f,d,type){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+
+/* ---------- 遊戲狀態 ---------- */
+const COLORS={normal:['#5ee1ff','#ff7ad9','#a77bff','#7affb8'],gold:['#ffd34d'],clock:['#6dff9c'],bomb:['#ff4d6d']};
+let mode='menu',orbs=[],parts=[],floats=[],score=0,combo=0,maxCombo=0,timeLeft=60,elapsed=0,spawnT=0,golds=0,shake=0;
+const stars=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),s:Math.random()*1.6+.4,v:Math.random()*.02+.005}));
+
+function baseR(){return 34+4*save.up.size}
+function spawn(){
+  const goldP=(6+2*save.up.gold)/100, bombP=Math.min(.08+elapsed*.0015,.2);
+  const r=Math.random();let type='normal';
+  if(r<goldP)type='gold';else if(r<goldP+bombP)type='bomb';else if(r<goldP+bombP+.04)type='clock';
+  const rad=baseR()*(type==='gold'?.85:1), top=120+rad, bot=H-rad-24;
+  let x,y,tries=0;
+  do{x=rad+8+Math.random()*(W-2*rad-16);y=top+Math.random()*Math.max(10,bot-top);tries++}
+  while(tries<12&&orbs.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+rad+6));
+  const life=Math.max(.85,2.1-elapsed*.018)*(type==='gold'?.8:1);
+  const c=COLORS[type][Math.floor(Math.random()*COLORS[type].length)];
+  orbs.push({x,y,r:rad,type,life,max:life,c,born:0});
+}
+function burst(x,y,c,n){for(let i=0;i<n;i++){const a=Math.random()*6.283,s=60+Math.random()*180;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.5+Math.random()*.4,m:.9,c})}}
+function say(x,y,t,c){floats.push({x,y,t,c,l:.8})}
+function mult(){return Math.min(1+Math.floor(combo/10),5)}
+
+function start(){
+  Object.assign(window,{});
+  orbs=[];parts=[];floats=[];score=0;combo=0;maxCombo=0;golds=0;elapsed=0;spawnT=.3;
+  timeLeft=60+5*save.up.time;mode='play';
+  $('menu').classList.add('hide');$('over').classList.add('hide');$('hud').style.display='block';
+  updHud();
+}
+function end(){
+  mode='over';$('hud').style.display='none';
+  const gain=Math.floor(score/20)+golds*2;save.coins+=gain;
+  const newBest=score>save.best;if(newBest)save.best=score;persist();
+  $('finalScore').textContent=score;
+  $('finalInfo').innerHTML=(newBest?'🏆 新紀錄！':'最高分 '+save.best)+'<br>最大連擊 '+maxCombo+'　金球 '+golds+'　獲得 '+gain+' 💰';
+  refreshShops();$('over').classList.remove('hide');
+}
+function updHud(){
+  $('score').textContent=score;
+  $('combo').textContent=combo>=3?('連擊 ×'+combo+(mult()>1?'　倍率 ×'+mult():'')):'';
+  $('barfill').style.width=Math.max(0,timeLeft/(60+5*save.up.time)*100)+'%';
+}
+
+function tap(px,py){
+  if(mode!=='play')return;
+  let hit=null,best=1e9;
+  for(const o of orbs){const d=Math.hypot(o.x-px,o.y-py);if(d<=o.r+10&&d<best){best=d;hit=o}}
+  if(!hit){combo=0;shake=4;beep(150,.1,'square');say(px,py,'×','#ffffff88');updHud();return}
+  orbs.splice(orbs.indexOf(hit),1);
+  const m=mult();
+  if(hit.type==='bomb'){
+    timeLeft=Math.max(0,timeLeft-4);combo=0;shake=14;buzz(80);beep(90,.35,'sawtooth');
+    burst(hit.x,hit.y,'#ff4d6d',26);say(hit.x,hit.y,'-4 秒','#ff4d6d');
+  }else if(hit.type==='clock'){
+    timeLeft=Math.min(timeLeft+3,60+5*save.up.time+10);combo++;beep(880,.15);
+    burst(hit.x,hit.y,hit.c,16);say(hit.x,hit.y,'+3 秒',hit.c);
+  }else{
+    const base=hit.type==='gold'?50:10,g=base*m;score+=g;combo++;
+    if(hit.type==='gold'){golds++;buzz(20)}
+    beep(420+Math.min(combo,30)*18,.09);
+    burst(hit.x,hit.y,hit.c,hit.type==='gold'?24:12);say(hit.x,hit.y,'+'+g,hit.c);
+  }
+  maxCombo=Math.max(maxCombo,combo);updHud();
+}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();tap(e.clientX,e.clientY)});
+$('startBtn').onclick=()=>{beep(520,.1);start()};
+$('againBtn').onclick=()=>{beep(520,.1);start()};
+
+/* ---------- 迴圈 ---------- */
+let last=performance.now();
+function frame(t){
+  const dt=Math.min((t-last)/1000,.05);last=t;
+  if(mode==='play'){
+    elapsed+=dt;timeLeft-=dt;
+    spawnT-=dt;
+    const interval=Math.max(.3,.85-elapsed*.01);
+    if(spawnT<=0&&orbs.length<9){spawn();spawnT=interval*(.7+Math.random()*.6)}
+    for(let i=orbs.length-1;i>=0;i--){
+      const o=orbs[i];o.life-=dt;o.born+=dt;
+      if(o.life<=0){orbs.splice(i,1);if(o.type==='normal'||o.type==='gold'){if(combo>0)say(o.x,o.y,'錯過','#ffffff66');combo=0}}
+    }
+    updHud();
+    if(timeLeft<=0){timeLeft=0;end()}
+  }
+  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96;p.l-=dt}parts=parts.filter(p=>p.l>0);
+  for(const f of floats){f.y-=40*dt;f.l-=dt}floats=floats.filter(f=>f.l>0);
+  shake*=.88;
+  draw(t/1000);
+  requestAnimationFrame(frame);
+}
+function draw(t){
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#10133a');g.addColorStop(1,'#07081a');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.save();
+  if(shake>.5)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  ctx.fillStyle='#fff';
+  for(const s of stars){s.y=(s.y+s.v*.016)%1;ctx.globalAlpha=.3+.4*Math.abs(Math.sin(t*s.s+s.x*9));ctx.fillRect(s.x*W,s.y*H,s.s,s.s)}
+  ctx.globalAlpha=1;
+  for(const o of orbs){
+    const pop=Math.min(o.born/.12,1),k=.3+.7*(1-Math.pow(1-pop,3)),r=o.r*k;
+    const warn=o.life/o.max<.3&&Math.floor(t*10)%2===0;
+    const rg=ctx.createRadialGradient(o.x-r*.3,o.y-r*.3,r*.1,o.x,o.y,r);
+    rg.addColorStop(0,'#fff');rg.addColorStop(.35,o.c);rg.addColorStop(1,o.c+'55');
+    ctx.shadowColor=o.c;ctx.shadowBlur=18;ctx.fillStyle=rg;
+    ctx.beginPath();ctx.arc(o.x,o.y,r,0,6.283);ctx.fill();ctx.shadowBlur=0;
+    ctx.lineWidth=4;ctx.strokeStyle=warn?'#fff':'#ffffffcc';
+    ctx.beginPath();ctx.arc(o.x,o.y,r+7,-1.5708,-1.5708+6.283*Math.max(0,o.life/o.max));ctx.stroke();
+    ctx.fillStyle='#0b0d1f';ctx.font='bold '+Math.round(r*.8)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    if(o.type==='bomb')ctx.fillText('✖',o.x,o.y+1);
+    else if(o.type==='clock')ctx.fillText('⏱',o.x,o.y+1);
+    else if(o.type==='gold')ctx.fillText('★',o.x,o.y+1);
+  }
+  for(const p of parts){ctx.globalAlpha=Math.max(0,p.l/p.m);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,3,0,6.283);ctx.fill()}
+  ctx.globalAlpha=1;ctx.textAlign='center';ctx.font='bold 20px sans-serif';
+  for(const f of floats){ctx.globalAlpha=Math.min(1,f.l*2);ctx.fillStyle=f.c;ctx.fillText(f.t,f.x,f.y)}
+  ctx.globalAlpha=1;ctx.restore();
+}
+refreshShops();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
